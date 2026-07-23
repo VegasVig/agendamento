@@ -1,4 +1,9 @@
-<!-- Vegas Vigilância — Agendamento de Atendimentos (Web App) -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendamento de Atendimento — Vegas Vigilância</title>
 <style>
   :root {
     --preto: #111214;
@@ -208,12 +213,18 @@
     font-size: 12px;
     margin-top: 24px;
   }
+
+  footer.rodape a {
+    color: var(--cinza);
+  }
 </style>
+</head>
+<body>
 
 <div class="container">
   <header class="marca">
     <div class="logo-placeholder">
-      <img src="<?!= include('LogoBase64') ?>" alt="Vegas Vigilância">
+      <img src="assets/logovegas.png" alt="Vegas Vigilância">
     </div>
     <h1>Agendamento de Atendimento</h1>
   </header>
@@ -255,11 +266,16 @@
 
   <footer class="rodape">
     Vegas Vigilância — Sistema de Agendamento Online<br>
-    <a href="?page=admin" style="color: var(--cinza);">Painel administrativo</a>
+    <a href="Admin.html">Painel administrativo</a>
   </footer>
 </div>
 
 <script>
+  // URL do Web App do Apps Script (Implantar > Gerenciar implantações).
+  // Sempre que o código do Code.gs for alterado, é preciso publicar uma
+  // nova versão da implantação para que esta URL reflita as mudanças.
+  const API_URL = 'https://script.google.com/macros/s/AKfycbxv_zCJQGnaJyOXh99KAYKUO2LCUpMKGXtoJfNt9nkOAQ8Lk5LfKcuRFpgpr894IBWE/exec';
+
   let selecionado = { turno: null, horario: null };
 
   const elData = document.getElementById('data');
@@ -306,13 +322,13 @@
 
     elPaineis.innerHTML = '<p class="carregando">Verificando disponibilidade...</p>';
 
-    google.script.run
-      .withSuccessHandler(renderDisponibilidade)
-      .withFailureHandler(function (err) {
+    fetch(API_URL + '?action=disponibilidade&data=' + encodeURIComponent(dateStr))
+      .then(function (r) { return r.json(); })
+      .then(renderDisponibilidade)
+      .catch(function (err) {
         elPaineis.innerHTML = '';
         elAvisoData.textContent = 'Erro ao verificar disponibilidade: ' + err.message;
-      })
-      .getDisponibilidade(dateStr);
+      });
   }
 
   function renderDisponibilidade(resp) {
@@ -387,8 +403,15 @@
     elBtnConfirmar.disabled = true;
     elBtnConfirmar.textContent = 'Enviando...';
 
-    google.script.run
-      .withSuccessHandler(function (resp) {
+    fetch(API_URL, {
+      method: 'POST',
+      // Content-Type text/plain evita o preflight de CORS (OPTIONS), que o
+      // Apps Script não responde. O corpo continua sendo um JSON válido.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (resp) {
         elBtnConfirmar.textContent = 'Confirmar Agendamento';
 
         if (resp.sucesso) {
@@ -404,16 +427,17 @@
           onDataChange(); // recarrega disponibilidade, pois pode ter mudado
         }
       })
-      .withFailureHandler(function (err) {
+      .catch(function (err) {
         elBtnConfirmar.disabled = false;
         elBtnConfirmar.textContent = 'Confirmar Agendamento';
         elStatus.className = 'erro';
         elStatus.textContent = 'Erro inesperado: ' + err.message;
-      })
-      .criarAgendamento(payload);
+      });
   }
 
   elData.addEventListener('input', onDataInput);
   elData.addEventListener('change', onDataChange);
   elForm.addEventListener('submit', enviarAgendamento);
 </script>
+</body>
+</html>

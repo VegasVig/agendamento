@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendamento de Atendimento - Vegas Vigilância</title>
+<style>
+  :root {
+    --preto: #111214;
+    --preto-claro: #1c1d20;
+    --prata: #c8c9cc;
+    --prata-clara: #e6e7e9;
+    --texto-claro: #f2f2f3;
+    --cinza: #9a9a9d;
+    --verde-ok: #4caf6b;
+    --vermelho-erro: #c0392b;
+    --borda: #333336;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--preto) 0%, #050505 100%);
+    color: var(--texto-claro);
+    min-height: 100vh;
+    padding: 24px 16px 48px;
+  }
+
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  header.marca {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  header.marca .logo-placeholder {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  header.marca .logo-placeholder img {
+    max-width: 260px;
+    height: auto;
+  }
+
+  header.marca .endereco {
+    font-size: 12.5px;
+    color: var(--cinza);
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  header.marca h1 {
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--cinza);
+    margin: 14px 0 0;
+  }
+
+  .card {
+    background: var(--preto-claro);
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+  }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--cinza);
+    margin: 16px 0 6px;
+  }
+
+  label:first-child { margin-top: 0; }
+
+  input[type="text"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="date"],
+  select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--borda);
+    background: #1a1a1c;
+    color: var(--texto-claro);
+    font-size: 15px;
+    outline: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--prata);
+  }
+
+  .aviso-data {
+    min-height: 18px;
+    font-size: 13px;
+    color: var(--prata-clara);
+    margin-top: 8px;
+  }
+
+  #paineis-turno {
+    display: grid;
+    gap: 14px;
+    margin-top: 6px;
+  }
+
+  .carregando {
+    color: var(--cinza);
+    font-size: 14px;
+  }
+
+  .turno-card {
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 14px 16px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  .turno-card h3 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    color: var(--texto-claro);
+  }
+
+  .turno-card.lotado h3 {
+    color: var(--vermelho-erro);
+  }
+
+  .slots {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .slot-btn {
+    flex: 1 1 100px;
+    padding: 10px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--prata);
+    background: transparent;
+    color: var(--prata-clara);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .slot-btn:hover:not(:disabled) {
+    background: rgba(200,201,204,0.12);
+  }
+
+  .slot-btn.selecionado {
+    background: var(--prata);
+    color: #17181a;
+    border-color: var(--prata);
+  }
+
+  .slot-btn.ocupado,
+  .slot-btn:disabled {
+    border-color: var(--borda);
+    color: var(--cinza);
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .btn-confirmar {
+    width: 100%;
+    padding: 14px;
+    margin-top: 22px;
+    border: none;
+    border-radius: 10px;
+    background: var(--prata);
+    color: #17181a;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+
+  .btn-confirmar:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .btn-confirmar:hover:not(:disabled) {
+    opacity: 0.9;
+  }
+
+  #status-envio {
+    margin-top: 14px;
+    font-size: 14px;
+    text-align: center;
+    min-height: 20px;
+  }
+
+  #status-envio.sucesso { color: #6fd68b; }
+  #status-envio.erro { color: #ff8a75; }
+
+  footer.rodape {
+    text-align: center;
+    color: var(--cinza);
+    font-size: 12px;
+    margin-top: 24px;
+  }
+
+  footer.rodape a {
+    color: var(--cinza);
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header class="marca">
+    <div class="logo-placeholder">
+      <img src="assets/logovegas.png" alt="Vegas Vigilância">
+    </div>
+    <h1>Agendamento de Atendimento</h1>
+  </header>
+
+  <form id="form-agendamento" class="card">
+    <label for="nome">Nome completo *</label>
+    <input type="text" id="nome" name="nome" required>
+
+    <label for="telefone">Telefone / WhatsApp *</label>
+    <input type="tel" id="telefone" name="telefone" placeholder="(00) 00000-0000" required>
+
+    <label for="email">E-mail</label>
+    <input type="email" id="email" name="email" placeholder="opcional">
+
+    <label for="endereco">Endereço completo do atendimento *</label>
+    <input type="text" id="endereco" name="endereco" placeholder="Rua, número, bairro, cidade/UF" required>
+
+    <label for="tipo">Tipo de atendimento *</label>
+    <select id="tipo" name="tipo" required>
+      <option value="" disabled selected>Selecione...</option>
+      <option value="Instalação">Instalação</option>
+      <option value="Manutenção">Manutenção</option>
+      <option value="Orçamento">Orçamento</option>
+      <option value="Suporte">Suporte</option>
+    </select>
+
+    <label for="data">Data desejada (segunda a sexta) *</label>
+    <input type="date" id="data" name="data" required>
+    <div class="aviso-data" id="aviso-data"></div>
+
+    <div id="paineis-turno"></div>
+
+    <button type="submit" class="btn-confirmar" id="btn-confirmar" disabled>
+      Confirmar Agendamento
+    </button>
+
+    <div id="status-envio"></div>
+  </form>
+
+  <footer class="rodape">
+    Vegas Vigilância - Sistema de Agendamento Online<br>
+    <a href="Admin.html">Painel administrativo</a>
+  </footer>
+</div>
+
+<script>
+  // URL do Web App do Apps Script (Implantar > Gerenciar implantações).
+  // Sempre que o código do Code.gs for alterado, é preciso publicar uma
+  // nova versão da implantação para que esta URL reflita as mudanças.
+  const API_URL = 'https://script.google.com/macros/s/AKfycbzsmocpK-D0CwrKJMEKmBh8MgRoukY0eDBw-6qcDLy11D6B8wcAdNKxF8OCNI7mKrBt/exec';
+
+  let selecionado = { turno: null, horario: null };
+
+  const elData = document.getElementById('data');
+  const elAvisoData = document.getElementById('aviso-data');
+  const elPaineis = document.getElementById('paineis-turno');
+  const elBtnConfirmar = document.getElementById('btn-confirmar');
+  const elStatus = document.getElementById('status-envio');
+  const elForm = document.getElementById('form-agendamento');
+
+  // Data mínima = hoje
+  (function definirDataMinima() {
+    const hoje = new Date();
+    const yyyy = hoje.getFullYear();
+    const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dd = String(hoje.getDate()).padStart(2, '0');
+    elData.min = yyyy + '-' + mm + '-' + dd;
+  })();
+
+  function resetarSelecao() {
+    selecionado = { turno: null, horario: null };
+    elBtnConfirmar.disabled = true;
+  }
+
+  function onDataInput() {
+    if (!elData.value) return;
+    const [y, m, d] = elData.value.split('-').map(Number);
+    const dia = new Date(y, m - 1, d).getDay();
+
+    if (dia === 0 || dia === 6) {
+      elAvisoData.textContent = 'Fins de semana não são permitidos. Escolha um dia útil (segunda a sexta).';
+      elData.value = '';
+      elPaineis.innerHTML = '';
+      resetarSelecao();
+    }
+  }
+
+  function onDataChange() {
+    resetarSelecao();
+    elAvisoData.textContent = '';
+    elPaineis.innerHTML = '';
+
+    const dateStr = elData.value;
+    if (!dateStr) return;
+
+    elPaineis.innerHTML = '<p class="carregando">Verificando disponibilidade...</p>';
+
+    fetch(API_URL + '?action=disponibilidade&data=' + encodeURIComponent(dateStr))
+      .then(function (r) { return r.json(); })
+      .then(renderDisponibilidade)
+      .catch(function (err) {
+        elPaineis.innerHTML = '';
+        elAvisoData.textContent = 'Erro ao verificar disponibilidade: ' + err.message;
+      });
+  }
+
+  function renderDisponibilidade(resp) {
+    elPaineis.innerHTML = '';
+
+    if (!resp.valido) {
+      elAvisoData.textContent = resp.mensagem;
+      return;
+    }
+
+    Object.keys(resp.turnos).forEach(function (chave) {
+      const turno = resp.turnos[chave];
+
+      const card = document.createElement('div');
+      card.className = 'turno-card' + (turno.lotado ? ' lotado' : '');
+
+      const titulo = document.createElement('h3');
+      titulo.textContent = turno.label + (turno.lotado ? ' — Lotado' : '');
+      card.appendChild(titulo);
+
+      const slots = document.createElement('div');
+      slots.className = 'slots';
+
+      turno.horarios.forEach(function (h) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot-btn' + (!h.disponivel ? ' ocupado' : '');
+        btn.textContent = h.horario;
+        btn.disabled = !h.disponivel;
+        btn.addEventListener('click', function () {
+          selecionarSlot(chave, h.horario, btn);
+        });
+        slots.appendChild(btn);
+      });
+
+      card.appendChild(slots);
+      elPaineis.appendChild(card);
+    });
+  }
+
+  function selecionarSlot(turnoKey, horario, btnEl) {
+    document.querySelectorAll('.slot-btn').forEach(function (b) {
+      b.classList.remove('selecionado');
+    });
+    btnEl.classList.add('selecionado');
+    selecionado = { turno: turnoKey, horario: horario };
+    elBtnConfirmar.disabled = false;
+  }
+
+  function enviarAgendamento(event) {
+    event.preventDefault();
+    elStatus.textContent = '';
+    elStatus.className = '';
+
+    if (!selecionado.turno || !selecionado.horario) {
+      elStatus.className = 'erro';
+      elStatus.textContent = 'Selecione um horário disponível.';
+      return;
+    }
+
+    const payload = {
+      nome: document.getElementById('nome').value,
+      telefone: document.getElementById('telefone').value,
+      email: document.getElementById('email').value,
+      endereco: document.getElementById('endereco').value,
+      tipoAtendimento: document.getElementById('tipo').value,
+      data: elData.value,
+      turno: selecionado.turno,
+      horario: selecionado.horario
+    };
+
+    elBtnConfirmar.disabled = true;
+    elBtnConfirmar.textContent = 'Enviando...';
+
+    fetch(API_URL, {
+      method: 'POST',
+      // Content-Type text/plain evita o preflight de CORS (OPTIONS), que o
+      // Apps Script não responde. O corpo continua sendo um JSON válido.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (resp) {
+        elBtnConfirmar.textContent = 'Confirmar Agendamento';
+
+        if (resp.sucesso) {
+          elStatus.className = 'sucesso';
+          elStatus.textContent = resp.mensagem + ' Protocolo: ' + resp.id;
+          elForm.reset();
+          elPaineis.innerHTML = '';
+          resetarSelecao();
+        } else {
+          elStatus.className = 'erro';
+          elStatus.textContent = resp.mensagem;
+          elBtnConfirmar.disabled = false;
+          onDataChange(); // recarrega disponibilidade, pois pode ter mudado
+        }
+      })
+      .catch(function (err) {
+        elBtnConfirmar.disabled = false;
+        elBtnConfirmar.textContent = 'Confirmar Agendamento';
+        elStatus.className = 'erro';
+        elStatus.textContent = 'Erro inesperado: ' + err.message;
+      });
+  }
+
+  elData.addEventListener('input', onDataInput);
+  elData.addEventListener('change', onDataChange);
+  elForm.addEventListener('submit', enviarAgendamento);
+</script>
+</body>
+</html>
